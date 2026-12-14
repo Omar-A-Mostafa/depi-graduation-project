@@ -1,0 +1,10 @@
+.env
+venv/
+__pycache__/
+*.pyc
+*.onnx
+*.zip
+*.wav
+*.mp3
+/tmp/
+.DS_Store

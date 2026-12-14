@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مُدرك — نظام الحماية اللحظية من الاحتيال البنكي الصوتي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --bg-elevated: #111114;
+      --bg-subtle: #16161a;
+      --line: rgba(255, 255, 255, 0.085);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-dim: #71717a;
+      --safe: #10b981;
+      --safe-dim: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --warn-dim: rgba(245, 158, 11, 0.14);
+      --danger: #e11d48;
+      --danger-bright: #fb7185;
+      --danger-dim: rgba(225, 29, 72, 0.14);
+      --mono: "IBM Plex Mono", monospace;
+      --sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; background: var(--bg); }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.35s ease;
+    }
+
+    /* Subtle editorial ambient lighting - no noisy grid */
+    .ambient-top {
+      position: fixed; top: -240px; left: 50%; transform: translateX(-50%);
+      width: 1100px; height: 520px; z-index: -1; pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(255,255,255,0.045) 0%, rgba(16,185,129,0.03) 40%, transparent 72%);
+      filter: blur(20px);
+    }
+
+    body.danger-flash { animation: dangerAmbient 0.9s infinite alternate; }
+    @keyframes dangerAmbient {
+      from { background-color: #16060a; }
+      to { background-color: #2b0811; }
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--mono); direction: ltr; unicode-bidi: embed; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 0 28px; }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.65s ease, transform 0.65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ================= NAVBAR ================= */
+    .nav {
+      position: sticky; top: 0; z-index: 60;
+      background: rgba(9, 9, 11, 0.84);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1220px; margin: 0 auto; padding: 14px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+    .brand img {
+      width: 36px; height: 36px; border-radius: 8px; object-fit: cover;
+      border: 1px solid var(--line-strong);
+    }
+    .brand-meta { display: flex; flex-direction: column; }
+    .brand-meta strong { font-size: 18px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+    .brand-meta span { font-size: 10.5px; color: var(--text-dim); font-family: var(--mono); letter-spacing: 0.08em; }
+
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a {
+      color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-action {
+      background: var(--text) !important; color: var(--bg) !important;
+      padding: 8px 18px; border-radius: 8px; font-weight: 600 !important; font-size: 13.5px !important;
+      transition: opacity 0.2s !important;
+    }
+    .nav-action:hover { opacity: 0.88; }
+
+    /* ================= HERO ================= */
+    .hero {
+      padding: 48px 0 0;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 32px;
+      align-items: end;
+      min-height: calc(100dvh - 82px);
+    }
+    .hero-copy { padding: 36px 0 64px; }
+    .live-indicator {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 12.5px; font-weight: 500; color: var(--text-secondary);
+      margin-bottom: 24px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--safe);
+      box-shadow: 0 0 10px var(--safe);
+    }
+    .hero h1 {
+      font-size: clamp(34px, 4.7vw, 58px);
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+      margin-bottom: 22px;
+    }
+    .hero h1 .muted-phrase { color: var(--text-dim); font-weight: 400; }
+    .hero h1 .accent-threat { color: var(--danger-bright); }
+    .hero-lead {
+      font-size: 17.5px; color: var(--text-secondary); max-width: 560px;
+      font-weight: 400; line-height: 1.75; margin-bottom: 34px;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 52px; }
+    .btn-primary {
+      background: var(--text); color: var(--bg); text-decoration: none;
+      padding: 13px 26px; border-radius: 9px; font-size: 15px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--text);
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary:hover { background: #e4e4e7; }
+    .btn-ghost {
+      background: transparent; color: var(--text); text-decoration: none;
+      padding: 13px 24px; border-radius: 9px; font-size: 15px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line-strong);
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.28); }
+
+    /* Minimal hairline KPI bar (no boxes) */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      padding-top: 22px;
+    }
+    .kpi-item { padding-left: 16px; border-left: 1px solid var(--line); }
+    .kpi-item:last-child { border-left: none; padding-left: 0; }
+    .kpi-item:not(:first-child) { padding-right: 18px; }
+    .kpi-val { font-family: var(--mono); font-size: 24px; font-weight: 600; color: var(--text); line-height: 1.2; }
+    .kpi-lbl { font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+
+    /* FRAMELESS EDITORIAL HERO SUBJECT + PRECISION SCANNER */
+    .hero-visual {
+      position: relative;
+      height: 620px;
+      width: 100%;
+      display: flex; align-items: flex-end; justify-content: center;
+      overflow: visible;
+    }
+    /* Soft directional studio backlight directly on page bg */
+    .studio-backlight {
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 92%; height: 82%; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.07) 0%, rgba(225,29,72,0.06) 45%, transparent 72%);
+      filter: blur(24px);
+    }
+    .subject-stage {
+      position: relative; width: 100%; height: 100%; z-index: 2;
+      -webkit-mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+      mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
+    }
+    .subject-layer {
+      position: absolute; inset: 0;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .subject-layer img {
+      width: 100%; height: 100%;
+      object-fit: contain; object-position: bottom center;
+      user-select: none; pointer-events: none;
+    }
+    .subject-thief {
+      z-index: 3;
+      animation: scanReveal 6.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    @keyframes scanReveal {
+      0%, 16%   { clip-path: inset(0 0 100% 0); }
+      46%, 64%  { clip-path: inset(0 0 0% 0); }
+      92%, 100% { clip-path: inset(0 0 100% 0); }
+    }
+
+    /* Hairline precision scanner bar */
+    .scan-line {
+      position: absolute; left: 4%; right: 4%; height: 2px; z-index: 5;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.85) 20%, #e11d48 50%, rgba(255,255,255,0.85) 80%, transparent 100%);
+      box-shadow: 0 0 24px 2px rgba(225, 29, 72, 0.75);
+      animation: scanBar 6.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+      pointer-events: none;
+    }
+    @keyframes scanBar {
+      0%, 16%   { top: 4%; opacity: 0; }
+      20%       { opacity: 1; }
+      46%, 64%  { top: 92%; opacity: 1; }
+      88%       { opacity: 1; }
+      93%, 100% { top: 4%; opacity: 0; }
+    }
+
+    /* Editorial minimal telemetry callouts (hairline, no chunky bubbles) */
+    .scan-telemetry {
+      position: absolute; left: 0; right: 0; bottom: 26px; z-index: 8;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+      pointer-events: none;
+    }
+    .telemetry-readout {
+      background: rgba(9, 9, 11, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line-strong);
+      padding: 10px 14px; border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .readout-safe { border-right: 2px solid var(--safe); animation: stateA 6.2s ease-in-out infinite; }
+    .readout-threat { border-right: 2px solid var(--danger); animation: stateB 6.2s ease-in-out infinite; }
+    .telemetry-readout .code-tag {
+      font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); display: block; margin-bottom: 2px;
+    }
+    .readout-threat .code-tag { color: var(--danger-bright); }
+    .telemetry-readout strong { font-weight: 600; color: var(--text); }
+    @keyframes stateA { 0%, 30% { opacity: 1; } 40%, 76% { opacity: 0.22; } 88%, 100% { opacity: 1; } }
+    @keyframes stateB { 0%, 30% { opacity: 0.18; } 40%, 76% { opacity: 1; } 88%, 100% { opacity: 0.18; } }
+
+    /* ================= SECTION COMMON ================= */
+    .sec { padding: 104px 0; border-bottom: 1px solid var(--line); }
+    .sec-header {
+      display: grid; grid-template-columns: 0.35fr 0.65fr; gap: 32px;
+      align-items: start; margin-bottom: 56px;
+    }
+    .sec-index {
+      font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+      letter-spacing: 0.1em; text-transform: uppercase;
+      display: flex; align-items: center; gap: 10px; padding-top: 8px;
+    }
+    .sec-index::before { content: ""; width: 22px; height: 1px; background: var(--line-strong); }
+    .sec-title h2 {
+      font-size: clamp(26px, 3.2vw, 40px); font-weight: 700; line-height: 1.24;
+      letter-spacing: -0.02em; margin-bottom: 14px;
+    }
+    .sec-title p { font-size: 16.5px; color: var(--text-secondary); max-width: 680px; }
+
+    /* ================= SECTION 2: ANATOMY OF A SCAM (EDITORIAL DOSSIER) ================= */
+    .anatomy-layout {
+      display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 56px; align-items: start;
+    }
+    .anatomy-narrative { position: sticky; top: 100px; }
+    .anatomy-narrative h3 { font-size: 22px; font-weight: 600; margin-bottom: 14px; line-height: 1.4; }
+    .anatomy-narrative p { color: var(--text-secondary); font-size: 15.5px; margin-bottom: 24px; }
+
+    /* Hairline comparison table (No boxes) */
+    .diff-list { border-top: 1px solid var(--line); margin-top: 28px; }
+    .diff-row {
+      display: grid; grid-template-columns: 120px 1fr; gap: 16px;
+      padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .diff-key { color: var(--text-dim); font-weight: 600; }
+    .diff-val { color: var(--text-secondary); }
+    .diff-val strong { color: var(--text); font-weight: 600; }
+
+    /* Forensic Call Dossier Timeline */
+    .dossier {
+      border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elevated); overflow: hidden;
+    }
+    .dossier-bar {
+      padding: 14px 20px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; color: var(--text-dim); background: rgba(255,255,255,0.015);
+    }
+    .dossier-status { color: var(--danger-bright); font-family: var(--mono); font-weight: 600; }
+    .dossier-step {
+      padding: 22px 24px; border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: 64px 1fr; gap: 18px;
+      transition: background 0.2s;
+    }
+    .dossier-step:last-child { border-bottom: none; }
+    .dossier-step:hover { background: rgba(255,255,255,0.018); }
+    .dossier-time { font-family: var(--mono); font-size: 12px; color: var(--text-dim); padding-top: 4px; }
+    .dossier-phase {
+      font-size: 12px; font-weight: 600; color: var(--text-dim);
+      margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .risk-chip {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 4px;
+      border: 1px solid var(--line); color: var(--text-secondary);
+    }
+    .risk-chip.warn { border-color: rgba(245,158,11,0.4); color: var(--warn); background: var(--warn-dim); }
+    .risk-chip.high { border-color: rgba(225,29,72,0.45); color: var(--danger-bright); background: var(--danger-dim); }
+    .dossier-quote {
+      font-size: 16px; color: var(--text); font-weight: 500;
+      margin-bottom: 10px; padding-right: 14px; border-right: 2px solid var(--line-strong);
+    }
+    .dossier-step.critical .dossier-quote { border-right-color: var(--danger); }
+    .dossier-note { font-size: 13.5px; color: var(--text-secondary); }
+    .dossier-note strong { color: var(--text); font-weight: 600; }
+
+    /* Attack vector strip (hairline columns, no heavy boxes) */
+    .vectors-strip {
+      margin-top: 56px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+    }
+    .vector-col { padding: 28px 22px; border-left: 1px solid var(--line); }
+    .vector-col:last-child { border-left: none; }
+    .vector-num { font-family: var(--mono); font-size: 11.5px; color: var(--danger-bright); margin-bottom: 12px; display: block; }
+    .vector-col h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .vector-col p { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* ================= SECTION 3: LIVE CONTROL ROOM ================= */
+    .studio-window {
+      border: 1px solid var(--line-strong); border-radius: 14px;
+      background: var(--bg-elevated); overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0,0,0,0.65);
+    }
+    .window-topbar {
+      padding: 14px 22px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+      background: rgba(255,255,255,0.015);
+    }
+    .window-title { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; }
+    .mode-switch {
+      display: inline-flex; background: var(--bg); padding: 3px; border-radius: 8px; border: 1px solid var(--line);
+    }
+    .mode-btn {
+      background: transparent; border: none; color: var(--text-secondary);
+      padding: 7px 16px; border-radius: 6px; font-family: var(--sans);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .mode-btn.active { background: var(--bg-subtle); color: var(--text); border: 1px solid var(--line-strong); }
+
+    .studio-body { display: grid; grid-template-columns: 0.88fr 1.12fr; min-height: 540px; }
+    .studio-dialer {
+      padding: 28px; border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .studio-monitor {
+      padding: 28px; background: #0c0c0f;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    .field-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+    }
+    .field-row label { font-size: 13.5px; color: var(--text-secondary); font-weight: 500; }
+    .field-row input {
+      width: 110px; background: transparent; border: none; border-right: 1px solid var(--line);
+      color: var(--text); font-family: var(--mono); font-size: 17px; font-weight: 600;
+      text-align: center; outline: none; padding-right: 12px;
+    }
+
+    .action-stack { display: flex; flex-direction: column; gap: 10px; }
+    .s-btn {
+      width: 100%; border-radius: 9px; padding: 13px 16px; font-family: var(--sans);
+      font-size: 14.5px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      border: 1px solid transparent; transition: 0.18s;
+    }
+    .s-btn:active { transform: scale(0.99); }
+    .s-btn-safe { background: var(--safe); color: #031f16; }
+    .s-btn-safe:hover { background: #34d399; }
+    .s-btn-call { background: var(--text); color: var(--bg); }
+    .s-btn-call:hover { background: #e4e4e7; }
+    .s-btn-outline { background: transparent; color: var(--text); border-color: var(--line-strong); }
+    .s-btn-outline:hover { background: rgba(255,255,255,0.04); }
+    .s-btn-danger { background: var(--danger); color: #fff; }
+    .s-btn-danger:hover { background: #f43f5e; }
+
+    .qr-inline {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    }
+    .qr-inline img { width: 88px; height: 88px; background: #fff; padding: 5px; border-radius: 6px; flex-shrink: 0; }
+    .qr-inline h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+    .qr-inline p { font-size: 12.5px; color: var(--text-dim); line-height: 1.5; }
+
+    /* Active Call State */
+    .active-call-head {
+      padding: 20px 0; text-align: center; border-bottom: 1px solid var(--line);
+    }
+    .call-pulse-ring {
+      width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px;
+      border: 1px solid var(--line-strong); background: var(--bg);
+      display: flex; align-items: center; justify-content: center; color: var(--text);
+    }
+    .call-name { font-size: 18px; font-weight: 600; }
+    .call-status { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+    .call-timer { font-family: var(--mono); font-size: 20px; font-weight: 600; color: var(--safe); margin-top: 8px; }
+    .call-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+
+    /* Monitor Panel (Right/Left) */
+    .shield-banner {
+      padding: 18px 20px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg-elevated); transition: all 0.25s;
+    }
+    .shield-banner.safe { border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06); }
+    .shield-banner.warning { border-color: rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.09); }
+    .shield-banner.scam { border-color: var(--danger); background: rgba(225, 29, 72, 0.16); }
+    .shield-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .shield-title { font-size: 17px; font-weight: 700; }
+    .shield-sub { font-size: 13.5px; color: var(--text-secondary); }
+    .shield-banner.scam .shield-sub { color: #ffe4e6; }
+    .reason-tag {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+      padding: 4px 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.16); color: #fff;
+    }
+    .alarm-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .alarm-actions button {
+      flex: 1; padding: 8px 12px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.2);
+      font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Risk meter & telemetry */
+    .telemetry-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line); border-radius: 9px; background: var(--bg);
+    }
+    .tele-cell { padding: 10px 12px; border-left: 1px solid var(--line); }
+    .tele-cell:last-child { border-left: none; }
+    .tele-cell span { display: block; font-size: 11px; color: var(--text-dim); }
+    .tele-cell b { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--text); }
+
+    .risk-track { height: 4px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .risk-fill { height: 100%; width: 0%; background: var(--safe); transition: width 0.35s ease, background 0.3s; }
+
+    .live-stream-line {
+      padding: 10px 14px; border-radius: 8px; border: 1px dashed var(--line-strong);
+      background: rgba(255,255,255,0.02); font-size: 13.5px; color: var(--text-secondary);
+      min-height: 44px; display: flex; align-items: center; gap: 10px;
+    }
+    .log-feed {
+      flex: 1; min-height: 220px; max-height: 290px; overflow-y: auto;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .log-empty {
+      margin: auto; text-align: center; color: var(--text-dim); font-size: 13.5px; padding: 20px;
+    }
+    .turn-row {
+      padding: 11px 14px; border-radius: 8px; background: var(--bg-elevated);
+      border: 1px solid var(--line); border-right: 3px solid var(--safe); font-size: 13.5px;
+    }
+    .turn-row.warn { border-right-color: var(--warn); }
+    .turn-row.scam { border-right-color: var(--danger); background: rgba(225, 29, 72, 0.08); }
+    .turn-reason { font-size: 12px; color: var(--danger-bright); font-weight: 600; margin-top: 5px; }
+    .turn-meta {
+      margin-top: 6px; display: flex; justify-content: space-between;
+      font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+    }
+
+    /* Upload Tab */
+    .upload-pane { padding: 40px 28px; max-width: 760px; margin: 0 auto; }
+    .drop-area {
+      border: 1px dashed var(--line-strong); border-radius: 12px; padding: 36px 24px;
+      text-align: center; background: var(--bg);
+    }
+    .drop-area h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+    .drop-area p { font-size: 14px; color: var(--text-secondary); margin-bottom: 18px; }
+    .drop-area input[type="file"] { margin-bottom: 18px; color: var(--text-secondary); max-width: 100%; }
+    .upload-result { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* ================= SECTION 4: CONNECTED ARCHITECTURE SCHEMATIC ================= */
+    .schematic {
+      position: relative;
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .schematic-track {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      position: relative;
+    }
+    .stage {
+      padding: 34px 22px; border-left: 1px solid var(--line);
+      position: relative; transition: background 0.25s;
+    }
+    .stage:last-child { border-left: none; }
+    .stage:hover { background: rgba(255,255,255,0.018); }
+    .stage-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px;
+    }
+    .stage-num { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+    .stage-latency {
+      font-family: var(--mono); font-size: 11px; color: var(--safe);
+      background: var(--safe-dim); padding: 2px 8px; border-radius: 4px;
+    }
+    .stage h3 { font-size: 16.5px; font-weight: 600; margin-bottom: 10px; }
+    .stage p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.65; }
+    .stage-tech {
+      margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line);
+      font-family: var(--mono); font-size: 11.5px; color: var(--text-dim);
+    }
+
+    .arch-footnote {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 32px;
+    }
+    .arch-note h4 { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+    .arch-note p { font-size: 13.5px; color: var(--text-secondary); }
+
+    /* ================= SECTION 5: BENCHMARKS & DATA VISUALIZATION ================= */
+    .big-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      margin-bottom: 52px;
+    }
+    .bm-cell { padding: 34px 24px; border-left: 1px solid var(--line); }
+    .bm-cell:last-child { border-left: none; }
+    .bm-num { font-family: var(--mono); font-size: clamp(30px, 3.2vw, 44px); font-weight: 600; letter-spacing: -0.03em; }
+    .bm-num.safe { color: var(--safe); }
+    .bm-title { font-size: 15px; font-weight: 600; margin-top: 8px; }
+    .bm-desc { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+
+    .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+    .viz-block h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .viz-block > p { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; }
+
+    .bar-group { margin-bottom: 22px; }
+    .bar-meta {
+      display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;
+    }
+    .bar-meta strong { font-weight: 600; }
+    .bar-meta span { font-family: var(--mono); color: var(--text-secondary); }
+    .split-bar {
+      height: 10px; border-radius: 99px; overflow: hidden;
+      display: flex; background: rgba(255,255,255,0.06);
+    }
+    .seg-scam { background: var(--danger); }
+    .seg-safe { background: var(--safe); }
+    .seg-slow { background: #3f3f46; }
+    .bar-legend {
+      display: flex; gap: 18px; margin-top: 8px; font-size: 12px; color: var(--text-dim);
+    }
+    .leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-left: 6px; vertical-align: middle; }
+
+    .spec-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .spec-table tr { border-bottom: 1px solid var(--line); }
+    .spec-table td { padding: 13px 0; font-size: 14px; }
+    .spec-table td:first-child { color: var(--text-dim); width: 42%; }
+    .spec-table td:last-child { color: var(--text); font-weight: 500; }
+
+    /* ================= SECTION 6: EDITORIAL TEAM DIRECTORY ================= */
+    .team-lead-row {
+      display: grid; grid-template-columns: 0.35fr 0.65fr; gap: 32px;
+      padding: 32px 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line);
+      align-items: center;
+    }
+    .lead-badge {
+      font-family: var(--mono); font-size: 11.5px; color: var(--safe);
+      letter-spacing: 0.08em; text-transform: uppercase; display: block; margin-bottom: 6px;
+    }
+    .lead-name { font-size: 26px; font-weight: 700; direction: ltr; text-align: right; }
+    .lead-desc { font-size: 15px; color: var(--text-secondary); }
+
+    .team-list { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .team-member {
+      padding: 26px 0; border-bottom: 1px solid var(--line);
+      display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    }
+    .team-member:nth-child(odd) { padding-left: 36px; border-left: 1px solid var(--line); }
+    .team-member:nth-child(even) { padding-right: 36px; }
+    .tm-left { display: flex; align-items: baseline; gap: 16px; }
+    .tm-idx { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+    .tm-name { font-size: 18px; font-weight: 600; direction: ltr; color: var(--text); }
+    .tm-role { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); }
+
+    /* ================= FOOTER ================= */
+    footer { padding: 40px 0; }
+    .footer-row {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+      font-size: 13px; color: var(--text-dim);
+    }
+
+    /* ================= POST-CALL MODAL ================= */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-card {
+      width: 100%; max-width: 460px; background: var(--bg-elevated);
+      border: 1px solid var(--line-strong); border-radius: 14px; padding: 26px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .modal-card h3 { font-size: 19px; font-weight: 700; }
+    .rep-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    }
+    .rep-cell { padding: 14px; background: var(--bg); border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+    .rep-cell span { display: block; font-size: 12px; color: var(--text-dim); }
+    .rep-cell b { font-size: 17px; font-family: var(--mono); }
+
+    /* ================= RESPONSIVE ================= */
+    @media (max-width: 1024px) {
+      .hero-grid, .sec-header, .anatomy-layout, .studio-body, .viz-grid, .team-lead-row { grid-template-columns: 1fr; }
+      .hero-copy { padding: 24px 0 20px; }
+      .hero-visual { height: 480px; max-width: 440px; margin: 0 auto; }
+      .anatomy-narrative { position: static; }
+      .studio-dialer { border-left: none; border-bottom: 1px solid var(--line); }
+      .schematic-track, .vectors-strip, .big-metrics { grid-template-columns: repeat(2, 1fr); }
+      .stage, .vector-col, .bm-cell { border-bottom: 1px solid var(--line); }
+      .nav-links a:not(.nav-action) { display: none; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 0 18px; }
+      .sec { padding: 68px 0; }
+      .kpi-strip, .telemetry-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      .kpi-item { border-left: none; padding: 0 !important; }
+      .schematic-track, .vectors-strip, .big-metrics, .arch-footnote, .team-list { grid-template-columns: 1fr; }
+      .stage, .vector-col, .bm-cell, .team-member:nth-child(odd) { border-left: none; padding-left: 0; padding-right: 0; }
+      .dossier-step { grid-template-columns: 1fr; gap: 6px; }
+      .lead-name { text-align: right; font-size: 22px; }
+    }
+  
+    /* === ENHANCED PHONE RINGING & TWO-WAY AUDIO UX === */
+    .role-card {
+      padding: 15px 16px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--bg); display: flex; flex-direction: column; gap: 10px;
+    }
+    .role-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .role-card-head strong { font-size: 14.5px; font-weight: 600; color: var(--text); }
+    .role-tag {
+      font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 4px;
+      background: var(--bg-subtle); border: 1px solid var(--line); color: var(--text-dim);
+    }
+    .role-card p { font-size: 12.5px; color: var(--text-dim); line-height: 1.55; }
+    .caller-input {
+      width: 100%; background: var(--bg-elevated); border: 1px solid var(--line-strong);
+      color: var(--text); font-family: var(--sans); font-size: 13.5px;
+      padding: 9px 12px; border-radius: 8px; outline: none;
+    }
+    .caller-input:focus { border-color: rgba(255,255,255,0.35); }
+    .hint-bar {
+      font-size: 12.5px; color: var(--text-secondary); padding: 10px 12px;
+      border-right: 2px solid var(--safe); background: rgba(16, 185, 129, 0.06);
+      border-radius: 6px; line-height: 1.55;
+    }
+
+    /* Waiting / Incoming Call Screens */
+    .phone-state-box {
+      display: flex; flex-direction: column; justify-content: space-between;
+      align-items: center; text-align: center; height: 100%; padding: 26px 10px; gap: 18px;
+    }
+    .ring-avatar {
+      width: 82px; height: 82px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: center; color: var(--text);
+      position: relative;
+    }
+    .ring-avatar.ringing {
+      border-color: var(--safe); color: var(--safe);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+      animation: incomingPulse 1.5s infinite;
+    }
+    @keyframes incomingPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 22px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .incoming-badge {
+      font-family: var(--mono); font-size: 11px; color: var(--safe);
+      background: var(--safe-dim); padding: 3px 10px; border-radius: 99px;
+    }
+    .incoming-name { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 4px; }
+    .incoming-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+
+    /* Audio status & live mic meter */
+    .audio-diag {
+      margin-top: 14px; padding: 12px; border: 1px solid var(--line);
+      border-radius: 9px; background: var(--bg); display: flex; flex-direction: column; gap: 8px;
+    }
+    .audio-diag-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--text-dim);
+    }
+    .conn-pill { font-family: var(--mono); font-size: 11px; color: var(--warn); }
+    .conn-pill.ok { color: var(--safe); }
+    .mic-track { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .mic-fill { height: 100%; width: 2%; background: var(--safe); transition: width 0.08s linear; }
+
+  
+    /* === RECEIVER PICKER & RANDOM NUMBER === */
+    .name-error { font-size: 12px; color: var(--danger-bright); margin-top: -4px; }
+    .caller-input.err { border-color: var(--danger); }
+    .online-pill {
+      font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 99px;
+      background: var(--bg-subtle); border: 1px solid var(--line); color: var(--text-dim);
+    }
+    .online-pill.has-users {
+      background: var(--safe-dim); border-color: rgba(16, 185, 129, 0.35); color: var(--safe);
+    }
+    .picker-box {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 100%; gap: 16px;
+    }
+    .picker-list {
+      display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto;
+    }
+    .picker-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px;
+      background: var(--bg);
+    }
+    .picker-item-info { display: flex; align-items: center; gap: 10px; }
+    .picker-item-name { font-size: 15px; font-weight: 600; color: var(--text); }
+    .picker-call-btn {
+      background: var(--text); color: var(--bg); border: none; border-radius: 7px;
+      padding: 7px 14px; font-family: var(--sans); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .picker-call-btn:hover { background: #e4e4e7; }
+    .phone-number-display {
+      font-family: var(--mono); direction: ltr; unicode-bidi: embed;
+      letter-spacing: 0.05em;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="ambient-top"></div>
+
+  <!-- NAVBAR -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <img src="/static/logo.jpg" alt="شعار مُدرك" />
+        <div class="brand-meta">
+          <strong>مُدرك</strong>
+          <span>VOICE FRAUD DEFENSE</span>
+        </div>
+      </a>
+      <nav class="nav-links">
+        <a href="#problem">تشريح التهديد</a>
+        <a href="#liveApp">التجربة الحية</a>
+        <a href="#architecture">المعمارية</a>
+        <a href="#benchmarks">الأداء والبيانات</a>
+        <a href="#team">الفريق</a>
+        <a href="#liveApp" class="nav-action" onclick="switchTab('call')">ابدأ التجربة</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= SECTION 1: HERO ================= -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="live-indicator">
+            <span class="live-dot"></span>
+            <span>نظام نشط 24/7 على Microsoft Azure • تفريغ فوري للعامية المصرية</span>
+          </div>
+          <h1>
+            مش كل اللي بيقولك <span style="color:var(--safe);">«معاك البنك»</span> موظف بنك..<br />
+            <span class="accent-threat">مُدرك</span> بيكشف النصاب قبل ما يسرق بياناتك.
+          </h1>
+          <p class="hero-lead">
+            نظام ذكاء اصطناعي متكامل يحلّل صوت المتصل بالعامية المصرية لحظة بلحظة أثناء المكالمة عبر <strong style="color:var(--text);">Azure AI Speech</strong> وموديل <strong style="color:var(--text);">MARBERTv2 ONNX INT8</strong>، ليكشف الهندسة الاجتماعية ويضرب إنذاراً فورياً على شاشة العميل فقط في أقل من نصف ثانية.
+          </p>
+          <div class="hero-actions">
+            <a href="#liveApp" class="btn-primary" onclick="switchTab('call')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>تشغيل مكالمة محمية الآن</span>
+            </a>
+            <a href="#liveApp" class="btn-ghost" onclick="switchTab('upload')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>تحليل تسجيل صوتي</span>
+            </a>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-item">
+              <div class="kpi-val">99.69%</div>
+              <div class="kpi-lbl">دقة التقييم (Test Set)</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-val">34.65ms</div>
+              <div class="kpi-lbl">زمن ONNX INT8 CPU</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-val">100%</div>
+              <div class="kpi-lbl">معدل التقاط النصب</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-val">ar-EG</div>
+              <div class="kpi-lbl">عامية مصرية لحظية</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FRAMELESS ISOLATED PERSON WITH PRECISION LASER REVEAL -->
+        <div class="hero-visual" aria-label="مسح هوية المتصل بالذكاء الاصطناعي">
+          <div class="studio-backlight"></div>
+          <div class="subject-stage">
+            <div class="subject-layer">
+              <img src="/static/banker.png" alt="متصل ينتحل صفة موظف بنك" />
+            </div>
+            <div class="subject-layer subject-thief">
+              <img src="/static/thief.png" alt="الحقيقة: نصاب بملابس مخططة" />
+            </div>
+          </div>
+          <div class="scan-line"></div>
+          <div class="scan-telemetry">
+            <div class="telemetry-readout readout-safe">
+              <span class="code-tag">CLAIMED_IDENTITY</span>
+              <strong>يدّعي: موظف خدمة عملاء</strong>
+            </div>
+            <div class="telemetry-readout readout-threat">
+              <span class="code-tag">MODREK_VERDICT • 99.4%</span>
+              <strong>احتيال مؤكد: طلب بيانات البطاقة</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 2: ANATOMY OF THE PROBLEM ================= -->
+  <section id="problem" class="sec">
+    <div class="container">
+      <div class="sec-header reveal">
+        <div class="sec-index">01 / تشريح التهديد</div>
+        <div class="sec-title">
+          <h2>النصاب لا يخترق البنك؛ بل يخترق ثقة العميل في 90 ثانية.</h2>
+          <p>
+            الهندسة الاجتماعية عبر الهاتف تعتمد على نص حواري متقن بالعامية المصرية يبدأ بانتحال جهة رسمية، ثم يصنع حالة ذعر تمنع الضحية من التفكير المنطقي حتى يملي أرقام بطاقته بنفسه.
+          </p>
+        </div>
+      </div>
+
+      <div class="anatomy-layout reveal">
+        <div class="anatomy-narrative">
+          <h3>لماذا تفشل أساليب الحماية التقليدية أمام مكالمات النصب المصرية؟</h3>
+          <p>
+            معظم أدوات الحماية الحالية تعتمد على قوائم الأرقام المبلغ عنها أو رسائل توعوية عامة يقرأها العميل قبل المكالمة بأسابيع. لكن في لحظة التوتر الحقيقية، حين يسمع الضحية أن رصيده يُسحب الآن، ينهار الوعي المسبق بالكامل.
+          </p>
+          <p>
+            الحل الجذري لا يكون في فحص الرقم، بل في <strong>فهم السياق اللغوي للمكالمة نفسها أثناء حدوثها</strong> والتدخل اللحظي قبل أن ينطق الضحية برقم واحد.
+          </p>
+
+          <div class="diff-list">
+            <div class="diff-row">
+              <div class="diff-key">حظر الأرقام</div>
+              <div class="diff-val">يفشل فوراً لأن المحتالين يستخدمون شرائح وأرقاماً جديدة يومياً.</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-key">رسائل التوعية</div>
+              <div class="diff-val">تُنسى تحت الضغط النفسي والاستعجال المتعمد أثناء المكالمة.</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-key">البلاغات البنكية</div>
+              <div class="diff-val">تحدث بعد انتهاء المكالمة وسحب الرصيد بالكامل.</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-key" style="color:var(--safe);">نهج مُدرك</div>
+              <div class="diff-val"><strong>تحليل دلالي فوري لمحتوى الكلام</strong>، وإنذار مرحلي بالصوت والسبب للعميل فقط أثناء المكالمة.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Forensic Call Breakdown -->
+        <div class="dossier">
+          <div class="dossier-bar">
+            <span>ملف تحليل مكالمة احتيال مصرية نموذجية</span>
+            <span class="dossier-status">STATUS: SCAM_CONFIRMED</span>
+          </div>
+
+          <div class="dossier-step">
+            <div class="dossier-time">00:08</div>
+            <div>
+              <div class="dossier-phase">
+                <span>المرحلة 1 — انتحال السلطة وبناء الثقة</span>
+                <span class="risk-chip">PROB 0.002 • SAFE</span>
+              </div>
+              <div class="dossier-quote">«مساء الخير، مع حضرتك خالد محمد من إدارة تحديث البيانات بالبنك المركزي المصري.»</div>
+              <div class="dossier-note">المتصل يبدو رسمياً ومهذباً؛ <strong>مُدرك</strong> يحفظ الجملة في نافذة السياق دون إطلاق إنذار كاذب.</div>
+            </div>
+          </div>
+
+          <div class="dossier-step">
+            <div class="dossier-time">00:24</div>
+            <div>
+              <div class="dossier-phase">
+                <span>المرحلة 2 — صناعة الذعر والاستعجال</span>
+                <span class="risk-chip warn">PROB 0.71 • WARNING</span>
+              </div>
+              <div class="dossier-quote">«الكارت بتاعك عليه محاولة خصم دلوقتي والحساب هيتوقف نهائياً لو معملناش تحصين حالاً.»</div>
+              <div class="dossier-note">رصد نمط استعجال وضغط نفسي؛ يظهر <strong>تنبيه أصفر هادئ</strong> للعميل بعدم مشاركة أي بيانات.</div>
+            </div>
+          </div>
+
+          <div class="dossier-step critical">
+            <div class="dossier-time">00:41</div>
+            <div>
+              <div class="dossier-phase">
+                <span>المرحلة 3 — استدراج أرقام البطاقة (نقطة الكشف)</span>
+                <span class="risk-chip high">PROB 0.974 • SCAM</span>
+              </div>
+              <div class="dossier-quote">«بص جنب الشريحة الصفراء ومليني الـ 16 رقم من الشمال، يبدأوا بـ 5 ولا بـ 4؟»</div>
+              <div class="dossier-note"><strong>تأكيد فوري للاحتيال:</strong> يدمج MARBERTv2 السياق مع الطلب وتضرب صفارة الإنذار والشاشة الحمراء للعميل وحده.</div>
+            </div>
+          </div>
+
+          <div class="dossier-step critical">
+            <div class="dossier-time">00:55</div>
+            <div>
+              <div class="dossier-phase">
+                <span>المرحلة 4 — سحب الكود السري (OTP)</span>
+                <span class="risk-chip high">PROB 0.991 • BLOCKED</span>
+              </div>
+              <div class="dossier-quote">«هتوصلك رسالة فيها 6 أرقام من البنك، اقراهملي بسرعة عشان نلغي العملية.»</div>
+              <div class="dossier-note">تفسير واضح للعميل: <strong>طلب كود التأكيد السري (OTP)</strong> — مع زر إنهاء فوري للمكالمة قبل إتمام السرقة.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Core Egyptian Attack Vectors (Hairline columns) -->
+      <div class="vectors-strip reveal">
+        <div class="vector-col">
+          <span class="vector-num">VECTOR 01</span>
+          <h4>بيانات البطاقة والـ CVV</h4>
+          <p>استدراج أرقام الفيزا الـ 16 وتاريخ الانتهاء والأرقام الثلاثة الخلفية بحجة التحديث أو الجوائز.</p>
+        </div>
+        <div class="vector-col">
+          <span class="vector-num">VECTOR 02</span>
+          <h4>أكواد التحقق (OTP)</h4>
+          <p>إيهام الضحية بإلغاء خصم وهمي لجعله يقرأ كود التأكيد الواصل في رسالة SMS.</p>
+        </div>
+        <div class="vector-col">
+          <span class="vector-num">VECTOR 03</span>
+          <h4>تصوير البطاقة على واتساب</h4>
+          <p>طلب صورة أمامية وخلفية للكارت بدعوى تفعيل منحة أو تجديد الحساب، ويلتقطها حارس 0ms فوراً.</p>
+        </div>
+        <div class="vector-col">
+          <span class="vector-num">VECTOR 04</span>
+          <h4>المحافظ وبرامج التحكم</h4>
+          <p>الاستدراج لأكواد تحويل فودافون كاش وطلبات دفع إنستاباي أو تحميل برامج مثل AnyDesk.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 3: LIVE CONTROL ROOM ================= -->
+  <section id="liveApp" class="sec">
+    <div class="container">
+      <div class="sec-header reveal">
+        <div class="sec-index">02 / التجربة الحية</div>
+        <div class="sec-title">
+          <h2>اختبر النظام الآن بصوتك، بين موبايلين، أو عبر تسجيل صوتي.</h2>
+          <p>
+            مكالمة صوتية مشفّرة عبر WebRTC و Metered TURN تعمل على 4G وأي شبكة، برقم مصري عشوائي متغير ورنين حقيقي على جهاز العميل.
+          </p>
+        </div>
+      </div>
+
+      <div class="studio-window reveal">
+        <div class="window-topbar">
+          <div class="window-title">
+            <span class="live-dot"></span>
+            <span>Modrek Live Defense Console</span>
+            <span class="mono" style="color:var(--text-dim); font-size:11.5px;">• Azure ar-EG + MARBERTv2 ONNX</span>
+          </div>
+          <div class="mode-switch">
+            <button id="tabCallBtn" class="mode-btn active" onclick="switchTab('call')">المكالمة الحية</button>
+            <button id="tabUploadBtn" class="mode-btn" onclick="switchTab('upload')">فحص تسجيل صوتي</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: LIVE CALL -->
+        <div id="tabCall" class="studio-body">
+          <!-- Dialer & Session Controls -->
+          <div class="studio-dialer">
+
+            <!-- VIEW 1: SETUP -->
+            <div id="homeView" style="display:flex; flex-direction:column; gap:14px;">
+
+              <!-- Role 1: Receiver (Name Required) -->
+              <div class="role-card">
+                <div class="role-card-head">
+                  <strong>1. جهاز العميل (المستقبل المحمي)</strong>
+                  <span class="role-tag">RECEIVER</span>
+                </div>
+                <p>اكتب اسمك وافتح الخط — أول ما حد يتصل بيك هيظهرلك رقم مصري عشوائي بيرن على شاشتك.</p>
+                <input id="receiverNameInput" class="caller-input" type="text" placeholder="اكتب اسمك هنا (مطلوب)..." maxlength="30" oninput="clearNameError()" />
+                <div id="receiverNameError" class="name-error hidden">لازم تكتب اسمك الأول قبل ما تفتح الخط.</div>
+                <button class="s-btn s-btn-safe" onclick="openReceiverLine()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span>فتح الخط لاستقبال مكالمة</span>
+                </button>
+              </div>
+
+              <!-- Role 2: Caller (Random Egyptian Number + Auto/Pick Receiver) -->
+              <div class="role-card">
+                <div class="role-card-head">
+                  <strong>2. جهاز المتصل (يرن برقم مصري عشوائي)</strong>
+                  <span id="onlineCountBadge" class="online-pill">جاري الفحص...</span>
+                </div>
+                <p>هيتولّد لك رقم مصري عشوائي جديد في كل مكالمة؛ لو شخص واحد فاتح الخط هيرن عليه فوراً، ولو أكتر هتختار الاسم.</p>
+                <button class="s-btn s-btn-call" onclick="initiateOutgoingCall()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <span>اتصال الآن</span>
+                </button>
+              </div>
+
+              <!-- Solo Mode -->
+              <button class="s-btn s-btn-outline" onclick="startSoloMode()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                <span>تجربة فردية (اختبار بموبايل واحد فقط)</span>
+              </button>
+
+              <div class="qr-inline">
+                <img id="qrImg" alt="QR Code" />
+                <div>
+                  <h4>فتح الرابط على الهاتف الثاني</h4>
+                  <p>امسح الرمز من الموبايل التاني عشان تفتحوا الموقع سوا بدون رقم غرفة.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- VIEW 2: PICK RECEIVER (WHEN 2+ RECEIVERS ARE ONLINE) -->
+            <div id="pickerView" class="picker-box hidden">
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                  <h3 style="font-size:16.5px; font-weight:600;">اختر الشخص الذي تريد الاتصال به</h3>
+                  <button class="picker-call-btn" style="background:transparent; color:var(--text-secondary); border:1px solid var(--line);" onclick="refreshPickerList()">تحديث</button>
+                </div>
+                <p style="font-size:13px; color:var(--text-secondary);">يوجد أكثر من مستقبل فاتح الخط حالياً — اضغط على الاسم للاتصال به برقم مصري عشوائي.</p>
+                <div id="pickerList" class="picker-list"></div>
+              </div>
+              <button class="s-btn s-btn-outline" onclick="cancelAndReset()">رجوع</button>
+            </div>
+
+            <!-- VIEW 3: WAITING / OUTGOING RINGING -->
+            <div id="waitingView" class="phone-state-box hidden">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
+                <div id="waitAvatar" class="ring-avatar">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <span class="incoming-badge" id="waitBadge">جاهز للاستقبال</span>
+                <div class="incoming-name" id="waitTitle">خطك مفتوح لاستقبال المكالمات</div>
+                <p id="waitSub" style="font-size:13.5px; color:var(--text-secondary); max-width:310px;"></p>
+              </div>
+              <button class="s-btn s-btn-danger" onclick="cancelAndReset()">إلغاء والرجوع</button>
+            </div>
+
+            <!-- VIEW 4: INCOMING CALL SCREEN (FOR RECEIVER) -->
+            <div id="incomingView" class="phone-state-box hidden">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+                <div class="ring-avatar ringing">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <span class="incoming-badge">مكالمة واردة • رقم غير مسجل</span>
+                <div class="incoming-name phone-number-display" id="incomingCallerNumber">010 0000 0000</div>
+                <p style="font-size:13px; color:var(--text-secondary);">المكالمة محمية لحظياً بواسطة مُدرك — اضغط «رد» لتشغيل الصوت.</p>
+              </div>
+              <div class="incoming-actions">
+                <button class="s-btn s-btn-safe" onclick="acceptIncomingCall()">رد على المكالمة</button>
+                <button class="s-btn s-btn-danger" onclick="rejectIncomingCall()">رفض</button>
+              </div>
+            </div>
+
+            <!-- VIEW 5: ACTIVE CALL VIEW -->
+            <div id="callView" class="hidden" style="display:flex; flex-direction:column; justify-content:space-between; height:100%;">
+              <div>
+                <div class="active-call-head">
+                  <div class="call-pulse-ring" id="callAvatar">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  </div>
+                  <div class="call-name" id="callTitle">مكالمة نشطة</div>
+                  <div class="call-status" id="callStatus">متصل الآن</div>
+                  <div class="call-timer" id="callTimer">00:00</div>
+                </div>
+
+                <div class="audio-diag">
+                  <div class="audio-diag-row">
+                    <span>حالة الصوت (WebRTC)</span>
+                    <span id="audioConnState" class="conn-pill">جاري ربط الصوت...</span>
+                  </div>
+                  <div class="audio-diag-row">
+                    <span>مستوى صوت المايك لديك</span>
+                    <span id="micLabel" class="mono" style="font-size:11px;">ACTIVE</span>
+                  </div>
+                  <div class="mic-track"><div id="micMeterFill" class="mic-fill"></div></div>
+                  <button id="unlockAudioBtn" class="s-btn s-btn-safe hidden" style="padding:9px; font-size:13px;" onclick="forcePlayRemoteAudio()">
+                    اضغط هنا لتفعيل صوت السماعة
+                  </button>
+                </div>
+              </div>
+
+              <div class="call-controls">
+                <button class="s-btn s-btn-outline" id="muteBtn" onclick="toggleMute()">كتم المايك</button>
+                <button class="s-btn s-btn-danger" onclick="hangUp()">إنهاء المكالمة</button>
+              </div>
+            </div>
+
+            <audio id="remoteAudio" autoplay playsinline></audio>
+          </div>
+
+          <!-- Real-Time AI Telemetry & Defense Monitor -->
+          <div class="studio-monitor" id="protectionPanel">
+            <div id="shieldBox" class="shield-banner safe">
+              <div class="shield-top">
+                <div class="shield-title" id="shieldTitle">حالة المكالمة: آمنة</div>
+                <span class="mono" style="font-size:11.5px; color:var(--text-dim);" id="stateCode">SAFE</span>
+              </div>
+              <div class="shield-sub" id="shieldSub">مُدرك جاهز لمراقبة كلام المتصل لحظة بلحظة وكشف أي استدراج بنكي.</div>
+              <div id="reasonBadge" class="reason-tag hidden"></div>
+              <div id="alarmControls" class="alarm-actions hidden">
+                <button style="background:var(--bg); color:#fff;" onclick="stopAlarmSound()">كتم صوت الإنذار</button>
+                <button style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="hangUp()">إنهاء المكالمة فوراً</button>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:6px;">
+                <span>مؤشر احتمالية الاحتيال</span>
+                <span class="mono" id="riskPct">0%</span>
+              </div>
+              <div class="risk-track"><div id="riskBarFill" class="risk-fill"></div></div>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="tele-cell"><span>الزمن الكلي</span><b id="latTotal">-- ms</b></div>
+              <div class="tele-cell"><span>Azure ASR</span><b id="latAsr">-- ms</b></div>
+              <div class="tele-cell"><span>ONNX INT8</span><b id="latNlp">-- ms</b></div>
+              <div class="tele-cell"><span>قواعد 0ms</span><b id="regexStat">Standby</b></div>
+            </div>
+
+            <div class="live-stream-line" id="partialLine">
+              <span class="live-dot" style="opacity:0.45;"></span>
+              <span>في انتظار بدء المكالمة وتدفق الصوت الحي...</span>
+            </div>
+
+            <div class="log-feed" id="logBox">
+              <div class="log-empty">سيظهر هنا سجل الجمل المفرّغة مع درجة الخطورة وسبب التحذير فور بدء التحدث.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: AUDIO FILE ANALYZER -->
+        <div id="tabUpload" class="upload-pane hidden">
+          <div class="drop-area">
+            <h3>تحليل تسجيل مكالمة صوتية</h3>
+            <p>ارفع أي تسجيل بصيغة MP3 أو WAV أو M4A أو OGG لتحويله عبر Azure Speech (ar-EG) وتقييم كل جملة زمنياً.</p>
+            <input type="file" id="audioFileInput" accept="audio/*" />
+            <br />
+            <button class="s-btn s-btn-call" style="max-width:260px; margin:0 auto;" id="analyzeBtn" onclick="analyzeAudioFile()">
+              بدء تحليل التسجيل
+            </button>
+          </div>
+          <div id="uploadResult" class="upload-result hidden"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 4: ARCHITECTURE PIPELINE ================= -->
+  <section id="architecture" class="sec">
+    <div class="container">
+      <div class="sec-header reveal">
+        <div class="sec-index">03 / المعمارية الهندسية</div>
+        <div class="sec-title">
+          <h2>خمس مراحل متصلة من موجة الصوت حتى قرار الإنذار.</h2>
+          <p>
+            صُممت البنية لتفصل صوت المتصل عن المستقبل، وتُبقي خادم الـ CPU خفيفاً لموديل التصنيف المحلي بينما تتولى Azure AI Speech التفريغ اللحظي للعامية المصرية.
+          </p>
+        </div>
+      </div>
+
+      <div class="schematic reveal">
+        <div class="schematic-track">
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-num">STAGE 01</span>
+              <span class="stage-latency">Real-time</span>
+            </div>
+            <h3>عزل قناة المتصل</h3>
+            <p>مكالمة ثنائية الاتجاه عبر WebRTC و Metered TURN، مع إرسال نسخة أحادية 16kHz PCM من مايك المتصل فقط عبر WebSocket.</p>
+            <div class="stage-tech">WebRTC • Int16 PCM</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-num">STAGE 02</span>
+              <span class="stage-latency">Streaming</span>
+            </div>
+            <h3>تفريغ العامية المصرية</h3>
+            <p>تحويل لحظي للصوت عبر Azure AI Speech (ar-EG) مدعوم بقائمة 25 مصطلحاً بنكياً مصرياً وتقطيع تلقائي عند سكون 500ms.</p>
+            <div class="stage-tech">Azure Speech • PhraseList</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-num">STAGE 03</span>
+              <span class="stage-latency">&lt; 1 ms</span>
+            </div>
+            <h3>تطبيع النص والسياق</h3>
+            <p>توحيد اللهجة والأرقام المكتوبة بالحروف ودمج كل جملة مع آخر جملتين (Sliding Context Window) لكشف الاستدراج التدريجي.</p>
+            <div class="stage-tech">Arabic Norm • deque(2)</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-num">STAGE 04</span>
+              <span class="stage-latency">34.65 ms</span>
+            </div>
+            <h3>التصنيف الهجين</h3>
+            <p>تشغيل MARBERTv2 المضغوط بـ ONNX INT8 بالتوازي مع حارس قواعد 0ms يرصد الحيل الصريحة مثل تصوير البطاقة أو AnyDesk.</p>
+            <div class="stage-tech">MARBERTv2 • ONNX INT8</div>
+          </div>
+
+          <div class="stage">
+            <div class="stage-head">
+              <span class="stage-num">STAGE 05</span>
+              <span class="stage-latency">Zero Leak</span>
+            </div>
+            <h3>آلة حالات وتفسير السبب</h3>
+            <p>تدرّج من آمن إلى تحذير ثم نصب مؤكد لتقليل الإنذارات الكاذبة، مع إرسال السبب بالمصري والإنذار الصوتي لشاشة المستقبل فقط.</p>
+            <div class="stage-tech">Explainable AI • State Machine</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-footnote reveal">
+        <div class="arch-note">
+          <h4>منع الإنذارات الكاذبة (False Positives)</h4>
+          <p>قاعدة التأكيد المرحلي تمنع إرباك المستخدم في مكالمات سليمة مثل مندوب الشحن، بينما تفعّل الإنذار الأحمر فوراً عند تكرار الاشتباه أو تجاوز الثقة 92%.</p>
+        </div>
+        <div class="arch-note">
+          <h4>عزل كامل لخصوصية المكالمة</h4>
+          <p>لا يتم تسجيل الصوت على القرص الصلب؛ تُعالج عينات الصوت في الذاكرة الحية وتُمحى فور إغلاق الجلسة، مع تشفير كامل للاتصال عبر HTTPS/WSS.</p>
+        </div>
+        <div class="arch-note">
+          <h4>تشغيل اقتصادي على CPU فقط</h4>
+          <p>بفضل ضغط النموذج إلى ONNX INT8، يعمل النظام بالكامل 24/7 على خادم Azure Standard B2as v2 بدون الحاجة لبطاقات GPU مكلفة.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 5: BENCHMARKS & DATASET ================= -->
+  <section id="benchmarks" class="sec">
+    <div class="container">
+      <div class="sec-header reveal">
+        <div class="sec-index">04 / الأداء والبيانات</div>
+        <div class="sec-title">
+          <h2>نتائج تقييم حقيقية بدون تسريب بيانات بين التدريب والاختبار.</h2>
+          <p>
+            تم بناء مجموعة بيانات مصرية متخصصة وتقييم النموذج على مكالمات غير مرئية تماماً بعد عزل المحادثات المتشابهة بخوارزمية Cluster-based GroupSplit.
+          </p>
+        </div>
+      </div>
+
+      <div class="big-metrics reveal">
+        <div class="bm-cell">
+          <div class="bm-num safe">99.69%</div>
+          <div class="bm-title">الدقة الكلية (Accuracy)</div>
+          <div class="bm-desc">على 318 جملة اختبار غير ملموسة</div>
+        </div>
+        <div class="bm-cell">
+          <div class="bm-num">99.50%</div>
+          <div class="bm-title">Scam F1-Score</div>
+          <div class="bm-desc">Recall 100.0% • Precision 99.0%</div>
+        </div>
+        <div class="bm-cell">
+          <div class="bm-num safe">34.65ms</div>
+          <div class="bm-title">زمن الاستدلال على CPU</div>
+          <div class="bm-desc">تسريع ~9.8x مقارنة بـ PyTorch FP32</div>
+        </div>
+        <div class="bm-cell">
+          <div class="bm-num">376.9MB</div>
+          <div class="bm-title">حجم النموذج المضغوط</div>
+          <div class="bm-desc">ONNX Dynamic Quantization (QUInt8)</div>
+        </div>
+      </div>
+
+      <div class="viz-grid reveal">
+        <div class="viz-block">
+          <h3>توزيع البيانات وتسريع الاستدلال</h3>
+          <p>مقارنة هيكلية مجموعة البيانات المصرية وأثر الضغط الديناميكي على زمن الاستجابة.</p>
+
+          <div class="bar-group">
+            <div class="bar-meta">
+              <strong>توزيع المكالمات (394 مكالمة مصرية)</strong>
+              <span>231 نصب / 163 آمنة</span>
+            </div>
+            <div class="split-bar">
+              <div class="seg-scam" style="width:58.6%;"></div>
+              <div class="seg-safe" style="width:41.4%;"></div>
+            </div>
+            <div class="bar-legend">
+              <span><i class="leg-dot" style="background:var(--danger);"></i>مكالمات احتيال (58.6%)</span>
+              <span><i class="leg-dot" style="background:var(--safe);"></i>مكالمات آمنة (41.4%)</span>
+            </div>
+          </div>
+
+          <div class="bar-group">
+            <div class="bar-meta">
+              <strong>توزيع الجمل الحوارية (1,614 جملة)</strong>
+              <span>1,133 آمنة / 481 طلب احتيال</span>
+            </div>
+            <div class="split-bar">
+              <div class="seg-safe" style="width:70.2%;"></div>
+              <div class="seg-scam" style="width:29.8%;"></div>
+            </div>
+            <div class="bar-legend">
+              <span><i class="leg-dot" style="background:var(--safe);"></i>مقدمات وجمل آمنة (70.2%)</span>
+              <span><i class="leg-dot" style="background:var(--danger);"></i>جمل طلب احتيالي (29.8%)</span>
+            </div>
+          </div>
+
+          <div class="bar-group" style="margin-top:28px;">
+            <div class="bar-meta">
+              <strong>مقارنة زمن الاستدلال على المعالج (CPU Latency)</strong>
+              <span>أقل = أسرع</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-dim); margin-bottom:4px;">
+                  <span>PyTorch FP32 (قبل الضغط)</span>
+                  <span class="mono">338.80 ms</span>
+                </div>
+                <div class="split-bar"><div class="seg-slow" style="width:100%;"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text); margin-bottom:4px;">
+                  <span>ONNX INT8 Quantized (الإصدار النهائي)</span>
+                  <span class="mono" style="color:var(--safe);">34.65 ms</span>
+                </div>
+                <div class="split-bar"><div class="seg-safe" style="width:10.5%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-block">
+          <h3>المواصفات الهندسية للتدريب والتقييم</h3>
+          <p>التفاصيل المنهجية التي تضمن ثبات الأداء في المكالمات الواقعية.</p>
+
+          <table class="spec-table">
+            <tr>
+              <td>النموذج الأساسي</td>
+              <td class="mono">UBC-NLP/MARBERTv2</td>
+            </tr>
+            <tr>
+              <td>منع تسريب البيانات</td>
+              <td>Cluster-based GroupSplit (TF-IDF Cosine &ge; 0.65)</td>
+            </tr>
+            <tr>
+              <td>حجم التدريب المتوازن</td>
+              <td>2,218 صف (مع Context Dropout و Hard Negatives)</td>
+            </tr>
+            <tr>
+              <td>عتبة التصنيف (Threshold)</td>
+              <td class="mono">0.65 (Warning) / 0.92 or 2 Turns (Confirmed)</td>
+            </tr>
+            <tr>
+              <td>دالة الخسارة</td>
+              <td>Weighted Cross-Entropy Loss للتعامل مع عدم التوازن</td>
+            </tr>
+            <tr>
+              <td>تقنية الضغط</td>
+              <td class="mono">ONNX Runtime MatMul + QUInt8</td>
+            </tr>
+            <tr>
+              <td>البنية السحابية</td>
+              <td>Azure B2as v2 (CPU) + Caddy HTTPS + Metered TURN</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 6: TEAM ================= -->
+  <section id="team" class="sec" style="border-bottom:none; padding-bottom:64px;">
+    <div class="container">
+      <div class="sec-header reveal">
+        <div class="sec-index">05 / فريق العمل</div>
+        <div class="sec-title">
+          <h2>الفريق الهندسي لمشروع مُدرك.</h2>
+          <p>تعاون متكامل في بناء البيانات، تدريب وضغط نماذج اللغة العربية، وهندسة البنية السحابية للمكالمات الحية.</p>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <div class="team-lead-row">
+          <div>
+            <span class="lead-badge">01 / TEAM LEADER</span>
+            <div class="lead-name">Omar Ashraf Mostafa</div>
+          </div>
+          <div class="lead-desc">
+            قيادة المشروع، تصميم المعمارية الشاملة للنظام الصوتي الحي، تدريب وضغط نموذج MARBERTv2 ONNX، والنشر السحابي على Microsoft Azure.
+          </div>
+        </div>
+
+        <div class="team-list">
+          <div class="team-member">
+            <div class="tm-left">
+              <span class="tm-idx">02</span>
+              <span class="tm-name">Abd Al-Rahman Ahmed Moftah</span>
+            </div>
+            <span class="tm-role">TEAM MEMBER</span>
+          </div>
+          <div class="team-member">
+            <div class="tm-left">
+              <span class="tm-idx">03</span>
+              <span class="tm-name">Asmaa Ahmed Amin</span>
+            </div>
+            <span class="tm-role">TEAM MEMBER</span>
+          </div>
+          <div class="team-member">
+            <div class="tm-left">
+              <span class="tm-idx">04</span>
+              <span class="tm-name">Basmala Waleed Mahmoud</span>
+            </div>
+            <span class="tm-role">TEAM MEMBER</span>
+          </div>
+          <div class="team-member">
+            <div class="tm-left">
+              <span class="tm-idx">05</span>
+              <span class="tm-name">Salah Khaled Salah</span>
+            </div>
+            <span class="tm-role">TEAM MEMBER</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer style="border-top:1px solid var(--line);">
+    <div class="container">
+      <div class="footer-row">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="/static/logo.jpg" alt="مُدرك" style="width:26px; height:26px; border-radius:6px; object-fit:cover;" />
+          <strong style="color:var(--text);">مُدرك</strong>
+          <span>— نظام الحماية اللحظية من الاحتيال البنكي بالذكاء الاصطناعي</span>
+        </div>
+        <div class="mono" style="font-size:11.5px;">MARBERTv2 ONNX INT8 • Azure AI Speech ar-EG • WebRTC</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- POST-CALL SUMMARY MODAL -->
+  <div id="reportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>تقرير ملخص المكالمة</h3>
+      <div class="rep-grid">
+        <div class="rep-cell"><span>مدة المكالمة</span><b id="repDuration">00:00</b></div>
+        <div class="rep-cell"><span>أعلى نسبة خطورة</span><b id="repMaxRisk">0%</b></div>
+        <div class="rep-cell"><span>الجمل المحلّلة</span><b id="repTurns">0</b></div>
+        <div class="rep-cell"><span>الحكم النهائي</span><b id="repState" style="font-family:var(--sans);">آمنة</b></div>
+      </div>
+      <div id="repReasonBox" class="turn-row scam hidden"></div>
+      <button class="s-btn s-btn-call" onclick="window.location.reload()">بدء جلسة جديدة</button>
+    </div>
+  </div>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("visible"); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+  document.getElementById("qrImg").src =
+    "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(window.location.href);
+
+  function switchTab(tab) {
+    document.getElementById("tabCall").classList.toggle("hidden", tab !== "call");
+    document.getElementById("tabUpload").classList.toggle("hidden", tab !== "upload");
+    document.getElementById("tabCallBtn").classList.toggle("active", tab === "call");
+    document.getElementById("tabUploadBtn").classList.toggle("active", tab === "upload");
+  }
+
+  function showDialerView(viewId) {
+    ["homeView", "pickerView", "waitingView", "incomingView", "callView"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== viewId);
+    });
+  }
+
+  // توليد رقم موبايل مصري عشوائي متغير في كل مكالمة
+  function generateEgyptianNumber() {
+    const prefixes = ["010", "011", "012", "015"];
+    const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+    const d = () => Math.floor(Math.random() * 10);
+    return `${p} ${d()}${d()}${d()}${d()} ${d()}${d()}${d()}${d()}`;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  let currentRole = null, myReceiverId = null, myReceiverName = "";
+  let activeTargetId = null, activeTargetName = "", activeCallerNumber = "";
+  let signalWs = null, aiWs = null, pc = null;
+  let localStream = null, audioCtx = null, processorNode = null, timerInterval = null;
+  let micMeterCtx = null, micMeterRAF = null;
+  let secondsElapsed = 0, isMuted = false;
+  let alarmCtx = null, alarmInterval = null, alarmActive = false;
+  let ringInterval = null, waitForReceiverTimer = null;
+  let callStats = { turns: 0, maxProb: 0, state: "SAFE", reasons: new Set() };
+
+  // Metered TURN + STUN (ثبات عالي على 4G وأي شبكتين مختلفتين)
+  const ICE_CONFIG = {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun.relay.metered.ca:80" },
+      { urls: "turn:standard.relay.metered.ca:80", username: "52eb9dd9cad6bd44e0d55a41", credential: "IrTS5X/OhY1GclGj" },
+      { urls: "turn:standard.relay.metered.ca:80?transport=tcp", username: "52eb9dd9cad6bd44e0d55a41", credential: "IrTS5X/OhY1GclGj" },
+      { urls: "turn:standard.relay.metered.ca:443", username: "52eb9dd9cad6bd44e0d55a41", credential: "IrTS5X/OhY1GclGj" },
+      { urls: "turns:standard.relay.metered.ca:443?transport=tcp", username: "52eb9dd9cad6bd44e0d55a41", credential: "IrTS5X/OhY1GclGj" }
+    ]
+  };
+  let pendingCandidates = [];
+
+  // تحديث عداد المستقبلين المتاحين على الشاشة الرئيسية كل 3 ثوانٍ
+  async function fetchOnlineReceivers() {
+    try {
+      const r = await fetch("/api/receivers", { cache: "no-store" });
+      const data = await r.json();
+      return data.receivers || [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function pollOnlineBadge() {
+    if (document.getElementById("homeView").classList.contains("hidden")) return;
+    const list = await fetchOnlineReceivers();
+    const badge = document.getElementById("onlineCountBadge");
+    if (list.length === 0) {
+      badge.textContent = "لا يوجد مستقبل متاح";
+      badge.classList.remove("has-users");
+    } else if (list.length === 1) {
+      badge.textContent = `متاح الآن: ${list[0].name}`;
+      badge.classList.add("has-users");
+    } else {
+      badge.textContent = `متاح الآن: ${list.length} أشخاص`;
+      badge.classList.add("has-users");
+    }
+  }
+  pollOnlineBadge();
+  setInterval(pollOnlineBadge, 3000);
+
+  function clearNameError() {
+    document.getElementById("receiverNameInput").classList.remove("err");
+    document.getElementById("receiverNameError").classList.add("hidden");
+  }
+
+  function unlockAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!alarmCtx) alarmCtx = new AC();
+      if (alarmCtx.state === "suspended") alarmCtx.resume();
+    } catch (e) {}
+  }
+
+  function playBeep(freq, durationMs, vol = 0.25, type = "triangle") {
+    if (!alarmCtx) return;
+    try {
+      const osc = alarmCtx.createOscillator(), gain = alarmCtx.createGain();
+      osc.type = type; osc.frequency.value = freq; gain.gain.value = vol;
+      osc.connect(gain); gain.connect(alarmCtx.destination);
+      osc.start(); osc.stop(alarmCtx.currentTime + durationMs / 1000);
+    } catch (e) {}
+  }
+
+  function startIncomingRingtone() {
+    stopRingtone();
+    const ring = () => {
+      playBeep(523.25, 220, 0.22, "sine");
+      setTimeout(() => playBeep(659.25, 280, 0.22, "sine"), 240);
+      setTimeout(() => playBeep(523.25, 220, 0.22, "sine"), 620);
+      setTimeout(() => playBeep(659.25, 280, 0.22, "sine"), 860);
+      if (navigator.vibrate) navigator.vibrate([350, 150, 350]);
+    };
+    ring();
+    ringInterval = setInterval(ring, 2400);
+  }
+
+  function startRingbackTone() {
+    stopRingtone();
+    const toot = () => playBeep(425, 900, 0.10, "sine");
+    toot();
+    ringInterval = setInterval(toot, 3000);
+  }
+
+  function stopRingtone() {
+    if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+  }
+
+  function playWarningTone() {
+    playBeep(660, 180, 0.25);
+    setTimeout(() => playBeep(880, 220, 0.25), 210);
+    if (navigator.vibrate) navigator.vibrate([150, 80, 150]);
+  }
+
+  function startAlarmSound() {
+    if (alarmActive) return;
+    alarmActive = true;
+    const pulse = () => {
+      if (!alarmActive) return;
+      playBeep(920, 260, 0.48);
+      setTimeout(() => { if (alarmActive) playBeep(640, 260, 0.48); }, 280);
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    };
+    pulse();
+    alarmInterval = setInterval(pulse, 950);
+  }
+
+  function stopAlarmSound() {
+    alarmActive = false;
+    if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+  }
+
+  function wsProto() { return window.location.protocol === "https:" ? "wss://" : "ws://"; }
+
+  async function requestMicStream() {
+    if (localStream) return localStream;
+    localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false
+    });
+    return localStream;
+  }
+
+  function startMicMeter(stream) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      micMeterCtx = new AC();
+      const src = micMeterCtx.createMediaStreamSource(stream);
+      const analyser = micMeterCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const fill = document.getElementById("micMeterFill");
+
+      const tick = () => {
+        if (!micMeterCtx) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / data.length);
+        const pct = isMuted ? 0 : Math.min(100, Math.round(rms * 380));
+        fill.style.width = `${Math.max(2, pct)}%`;
+        micMeterRAF = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) {}
+  }
+
+  function startTimer() {
+    if (timerInterval) return;
+    secondsElapsed = 0;
+    timerInterval = setInterval(() => {
+      secondsElapsed++;
+      const m = String(Math.floor(secondsElapsed / 60)).padStart(2, "0");
+      const s = String(secondsElapsed % 60).padStart(2, "0");
+      document.getElementById("callTimer").textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function forcePlayRemoteAudio() {
+    const audioEl = document.getElementById("remoteAudio");
+    audioEl.muted = false;
+    audioEl.volume = 1.0;
+    audioEl.play().then(() => {
+      document.getElementById("unlockAudioBtn").classList.add("hidden");
+    }).catch(() => {});
+  }
+
+  // ============ 1) RECEIVER FLOW (MANDATORY NAME) ============
+  function openReceiverLine() {
+    const input = document.getElementById("receiverNameInput");
+    const name = (input.value || "").trim();
+    if (name.length < 2) {
+      input.classList.add("err");
+      document.getElementById("receiverNameError").classList.remove("hidden");
+      input.focus();
+      return;
+    }
+
+    unlockAudio();
+    currentRole = "receiver";
+    myReceiverName = name;
+    myReceiverId = "rx_" + Math.random().toString(36).slice(2, 10);
+    callStats = { turns: 0, maxProb: 0, state: "SAFE", reasons: new Set() };
+
+    document.getElementById("waitBadge").textContent = "متاح لاستقبال المكالمات";
+    document.getElementById("waitTitle").textContent = `أهلاً ${name} — خطك مفتوح الآن`;
+    document.getElementById("waitSub").textContent = "أول ما المتصل يضغط «اتصال الآن» هيظهرلك رقم مصري عشوائي بيرن على شاشتك.";
+    document.getElementById("waitAvatar").classList.remove("ringing");
+    showDialerView("waitingView");
+
+    if (signalWs) signalWs.close();
+    signalWs = new WebSocket(`${wsProto()}${window.location.host}/ws/receiver/${myReceiverId}?name=${encodeURIComponent(name)}`);
+
+    signalWs.onmessage = async (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.type === "incoming_call") {
+        activeCallerNumber = msg.caller_number || generateEgyptianNumber();
+        document.getElementById("incomingCallerNumber").textContent = activeCallerNumber;
+        showDialerView("incomingView");
+        startIncomingRingtone();
+      } else if (msg.type === "offer") {
+        if (!pc) await initPeerConnection(false);
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        for (const c of pendingCandidates) await pc.addIceCandidate(c);
+        pendingCandidates = [];
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        signalWs.send(JSON.stringify({ type: "answer", sdp: pc.localDescription }));
+      } else if (msg.type === "ice" && msg.candidate) {
+        const cand = new RTCIceCandidate(msg.candidate);
+        if (pc && pc.remoteDescription) await pc.addIceCandidate(cand);
+        else pendingCandidates.push(cand);
+      } else if (msg.type === "partial") {
+        document.getElementById("partialLine").innerHTML = `<span class="live-dot"></span><span>${msg.text}</span>`;
+      } else if (msg.type === "ai_alert") {
+        handleAiResult(msg);
+      } else if (msg.type === "peer_left") {
+        stopRingtone();
+        stopAlarmSound();
+        if (!document.getElementById("incomingView").classList.contains("hidden")) {
+          document.getElementById("waitTitle").textContent = `خطك ما زال مفتوحاً يا ${myReceiverName}`;
+          document.getElementById("waitSub").textContent = "أنهى المتصل الرنين — في انتظار أي مكالمة واردة جديدة.";
+          showDialerView("waitingView");
+        } else {
+          document.getElementById("callStatus").textContent = "أنهى المتصل المكالمة";
+          document.getElementById("audioConnState").textContent = "انتهت المكالمة";
+          document.getElementById("audioConnState").classList.remove("ok");
+        }
+      }
+    };
+  }
+
+  async function acceptIncomingCall() {
+    stopRingtone();
+    unlockAudio();
+
+    try {
+      await requestMicStream();
+    } catch (err) {
+      alert("لازم تسمح للمتصفح بالوصول للمايكروفون عشان المكالمة تشتغل.");
+      return;
+    }
+
+    const audioEl = document.getElementById("remoteAudio");
+    audioEl.muted = false;
+    audioEl.volume = 1.0;
+
+    await initPeerConnection(false);
+    startMicMeter(localStream);
+
+    const titleEl = document.getElementById("callTitle");
+    titleEl.textContent = activeCallerNumber;
+    titleEl.classList.add("phone-number-display");
+    document.getElementById("callStatus").textContent = "جاري ربط الصوت مع المتصل...";
+    showDialerView("callView");
+    startTimer();
+
+    if (signalWs && signalWs.readyState === WebSocket.OPEN) {
+      signalWs.send(JSON.stringify({ type: "call_accepted" }));
+    }
+  }
+
+  function rejectIncomingCall() {
+    stopRingtone();
+    if (signalWs && signalWs.readyState === WebSocket.OPEN) {
+      signalWs.send(JSON.stringify({ type: "call_rejected" }));
+    }
+    document.getElementById("waitTitle").textContent = `تم رفض المكالمة — خطك مفتوح يا ${myReceiverName}`;
+    document.getElementById("waitSub").textContent = "في انتظار أي مكالمة واردة جديدة.";
+    showDialerView("waitingView");
+  }
+
+  // ============ 2) CALLER FLOW (AUTO-DIAL IF 1, PICKER IF 2+, RANDOM EGYPTIAN NUMBER) ============
+  async function initiateOutgoingCall() {
+    unlockAudio();
+    currentRole = "caller";
+
+    try {
+      await requestMicStream();
+    } catch (err) {
+      alert("لازم تسمح للمتصفح بالوصول للمايكروفون عشان تقدر تتصل.");
+      return;
+    }
+
+    const list = await fetchOnlineReceivers();
+
+    if (list.length === 1) {
+      // مستقبل واحد فقط -> اتصل عليه مباشرة فوراً
+      dialTargetReceiver(list[0].id, list[0].name);
+    } else if (list.length >= 2) {
+      // 2 أو أكثر فاتحين الخط -> اعرض قائمة الاختيار
+      renderPickerList(list);
+      showDialerView("pickerView");
+    } else {
+      // مفيش حد فاتح الخط دلوقتي -> استنى وأول ما حد يفتح اتصل تلقائياً
+      document.getElementById("waitBadge").textContent = "بانتظار دخول العميل";
+      document.getElementById("waitTitle").textContent = "لا يوجد أحد فاتح الخط حالياً";
+      document.getElementById("waitSub").textContent = "خلي صاحبك يكتب اسمه ويضغط «فتح الخط» — وهنتصل عليه تلقائياً أول ما يدخل.";
+      document.getElementById("waitAvatar").classList.remove("ringing");
+      showDialerView("waitingView");
+
+      if (waitForReceiverTimer) clearInterval(waitForReceiverTimer);
+      waitForReceiverTimer = setInterval(async () => {
+        const updated = await fetchOnlineReceivers();
+        if (updated.length === 1) {
+          clearInterval(waitForReceiverTimer);
+          waitForReceiverTimer = null;
+          dialTargetReceiver(updated[0].id, updated[0].name);
+        } else if (updated.length >= 2) {
+          clearInterval(waitForReceiverTimer);
+          waitForReceiverTimer = null;
+          renderPickerList(updated);
+          showDialerView("pickerView");
+        }
+      }, 2000);
+    }
+  }
+
+  function renderPickerList(list) {
+    const container = document.getElementById("pickerList");
+    container.innerHTML = "";
+    list.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "picker-item";
+      row.innerHTML = `
+        <div class="picker-item-info">
+          <span class="live-dot"></span>
+          <span class="picker-item-name">${escapeHtml(item.name)}</span>
+        </div>
+        <button class="picker-call-btn">اتصال</button>`;
+      row.querySelector("button").onclick = () => dialTargetReceiver(item.id, item.name);
+      container.appendChild(row);
+    });
+  }
+
+  async function refreshPickerList() {
+    const list = await fetchOnlineReceivers();
+    if (list.length === 1) {
+      dialTargetReceiver(list[0].id, list[0].name);
+    } else if (list.length >= 2) {
+      renderPickerList(list);
+    } else {
+      document.getElementById("pickerList").innerHTML =
+        `<div class="log-empty">لا يوجد مستقبلون متاحون حالياً — اضغط تحديث بعد دخول العميل.</div>`;
+    }
+  }
+
+  async function dialTargetReceiver(targetId, targetName) {
+    if (waitForReceiverTimer) { clearInterval(waitForReceiverTimer); waitForReceiverTimer = null; }
+    activeTargetId = targetId;
+    activeTargetName = targetName;
+    activeCallerNumber = generateEgyptianNumber();
+
+    document.getElementById("protectionPanel").style.opacity = "0.45";
+    document.getElementById("shieldTitle").textContent = "وضع المتصل (التنبيهات تظهر عند العميل فقط)";
+    document.getElementById("shieldSub").innerHTML =
+      `تتصل بـ <strong>${escapeHtml(targetName)}</strong> برقم عشوائي: <span class="phone-number-display" style="color:var(--text);">${activeCallerNumber}</span>`;
+
+    document.getElementById("waitBadge").textContent = "يرن برقم: " + activeCallerNumber;
+    document.getElementById("waitTitle").textContent = `جاري الاتصال بـ ${targetName}...`;
+    document.getElementById("waitSub").textContent = "التليفون بيرن عنده دلوقتي — أول ما يضغط «رد» المكالمة هتبدأ فوراً.";
+    document.getElementById("waitAvatar").classList.add("ringing");
+    showDialerView("waitingView");
+
+    if (signalWs) signalWs.close();
+    signalWs = new WebSocket(`${wsProto()}${window.location.host}/ws/caller/${targetId}`);
+
+    signalWs.onopen = () => {
+      signalWs.send(JSON.stringify({
+        type: "call_request",
+        caller_number: activeCallerNumber
+      }));
+    };
+
+    signalWs.onmessage = async (event) => {
+      const msg = JSON.parse(event.data);
+
+      if (msg.type === "target_unavailable") {
+        stopRingtone();
+        alert("الشخص ده قفل الخط أو مشغول في مكالمة تانية دلوقتي.");
+        cancelAndReset();
+      } else if (msg.type === "ringing") {
+        startRingbackTone();
+      } else if (msg.type === "call_accepted") {
+        stopRingtone();
+        const titleEl = document.getElementById("callTitle");
+        titleEl.classList.remove("phone-number-display");
+        titleEl.textContent = `متصل بـ ${activeTargetName}`;
+        document.getElementById("callStatus").innerHTML = `رقمك الظاهر له: <span class="phone-number-display">${activeCallerNumber}</span>`;
+        showDialerView("callView");
+        startTimer();
+        startMicMeter(localStream);
+        await initPeerConnection(true);
+        startCallerAiStream(activeTargetId, "caller");
+      } else if (msg.type === "call_rejected") {
+        stopRingtone();
+        alert(`رفض ${activeTargetName} المكالمة.`);
+        cancelAndReset();
+      } else if (msg.type === "answer") {
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        for (const c of pendingCandidates) await pc.addIceCandidate(c);
+        pendingCandidates = [];
+      } else if (msg.type === "ice" && msg.candidate) {
+        const cand = new RTCIceCandidate(msg.candidate);
+        if (pc && pc.remoteDescription) await pc.addIceCandidate(cand);
+        else pendingCandidates.push(cand);
+      } else if (msg.type === "peer_left") {
+        stopRingtone();
+        document.getElementById("callStatus").textContent = `أنهى ${activeTargetName} المكالمة`;
+        document.getElementById("audioConnState").textContent = "انتهت المكالمة";
+        document.getElementById("audioConnState").classList.remove("ok");
+      }
+    };
+  }
+
+  // ============ 3) SOLO MODE ============
+  async function startSoloMode() {
+    unlockAudio();
+    currentRole = "solo";
+    callStats = { turns: 0, maxProb: 0, state: "SAFE", reasons: new Set() };
+
+    try {
+      await requestMicStream();
+    } catch (err) {
+      alert("لازم تسمح للمتصفح بالوصول للمايكروفون.");
+      return;
+    }
+
+    const titleEl = document.getElementById("callTitle");
+    titleEl.classList.remove("phone-number-display");
+    titleEl.textContent = "وضع التجربة الفردية";
+    document.getElementById("callStatus").textContent = "تحدث بالعامية المصرية الآن...";
+    document.getElementById("audioConnState").textContent = "ميكروفون مباشر";
+    document.getElementById("audioConnState").classList.add("ok");
+    showDialerView("callView");
+    startTimer();
+    startMicMeter(localStream);
+    startCallerAiStream("solo_session", "solo");
+  }
+
+  // ============ WEBRTC TWO-WAY VOICE ============
+  async function initPeerConnection(isInitiator) {
+    if (pc) pc.close();
+    pendingCandidates = [];
+    pc = new RTCPeerConnection(ICE_CONFIG);
+
+    if (localStream) {
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+
+    pc.ontrack = (event) => {
+      const audioEl = document.getElementById("remoteAudio");
+      audioEl.srcObject = event.streams[0];
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
+      const playPromise = audioEl.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          document.getElementById("unlockAudioBtn").classList.add("hidden");
+        }).catch(() => {
+          document.getElementById("unlockAudioBtn").classList.remove("hidden");
+        });
+      }
+    };
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate && signalWs && signalWs.readyState === WebSocket.OPEN) {
+        signalWs.send(JSON.stringify({ type: "ice", candidate: event.candidate }));
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      const el = document.getElementById("audioConnState");
+      const st = pc.iceConnectionState;
+      if (st === "connected" || st === "completed") {
+        el.textContent = "الصوت متصل (ثنائي الاتجاه)";
+        el.classList.add("ok");
+        if (currentRole === "receiver") {
+          document.getElementById("callStatus").textContent = "المكالمة شغالة — الصوت متصل";
+        }
+      } else if (st === "checking" || st === "new") {
+        el.textContent = "جاري ربط الصوت...";
+        el.classList.remove("ok");
+      } else if (st === "disconnected" || st === "failed") {
+        el.textContent = "ضعف في الشبكة — جاري إعادة الربط";
+        el.classList.remove("ok");
+      }
+    };
+
+    if (isInitiator) {
+      const offer = await pc.createOffer({ offerToReceiveAudio: true });
+      await pc.setLocalDescription(offer);
+      signalWs.send(JSON.stringify({ type: "offer", sdp: pc.localDescription }));
+    }
+  }
+
+  // ============ AI AUDIO STREAM (CALLER MIC ONLY) ============
+  function startCallerAiStream(targetId, mode) {
+    aiWs = new WebSocket(`${wsProto()}${window.location.host}/ws/ai/${targetId}/${mode}`);
+    aiWs.binaryType = "arraybuffer";
+    aiWs.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (mode === "solo" && msg.type === "partial") {
+        document.getElementById("partialLine").innerHTML = `<span class="live-dot"></span><span>${msg.text}</span>`;
+      } else if (mode === "solo" && msg.type === "ai_alert") {
+        handleAiResult(msg);
+      }
+    };
+    aiWs.onopen = () => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      const src = audioCtx.createMediaStreamSource(localStream);
+      processorNode = audioCtx.createScriptProcessor(4096, 1, 1);
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+
+      processorNode.onaudioprocess = (e) => {
+        if (isMuted || !aiWs || aiWs.readyState !== WebSocket.OPEN) return;
+        const input = e.inputBuffer.getChannelData(0);
+        const pcm16 = downsampleTo16kInt16(input, audioCtx.sampleRate);
+        aiWs.send(pcm16.buffer);
+      };
+      src.connect(processorNode);
+      processorNode.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+    };
+  }
+
+  function downsampleTo16kInt16(buffer, inRate) {
+    const outRate = 16000;
+    const ratio = inRate / outRate;
+    const outLen = Math.floor(buffer.length / ratio);
+    const result = new Int16Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const idx = Math.floor(i * ratio);
+      const s = Math.max(-1, Math.min(1, buffer[idx]));
+      result[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return result;
+  }
+
+  function cleanReason(str) {
+    return (str || "").replace(/^[^؀-ۿa-zA-Z0-9]+/, "").trim();
+  }
+
+  function handleAiResult(msg) {
+    callStats.turns++;
+    if (msg.prob > callStats.maxProb) callStats.maxProb = msg.prob;
+    callStats.state = msg.state;
+    const cleanedReason = cleanReason(msg.reason);
+    if (cleanedReason) callStats.reasons.add(cleanedReason);
+
+    const pct = Math.round(msg.prob * 100);
+    document.getElementById("partialLine").innerHTML = `<span class="live-dot" style="opacity:0.45;"></span><span>جاري الاستماع...</span>`;
+    document.getElementById("latTotal").textContent = `${Math.round(msg.total_ms)} ms`;
+    document.getElementById("latAsr").textContent = `${Math.round(msg.asr_ms)} ms`;
+    document.getElementById("latNlp").textContent = `${Math.round(msg.nlp_ms)} ms`;
+    document.getElementById("regexStat").textContent = msg.regex_hit ? "TRIGGERED" : "Clear";
+    document.getElementById("riskPct").textContent = `${pct}%`;
+
+    const bar = document.getElementById("riskBarFill");
+    bar.style.width = `${pct}%`;
+    bar.style.background = pct >= 85 ? "var(--danger)" : pct >= 65 ? "var(--warn)" : "var(--safe)";
+
+    const logBox = document.getElementById("logBox");
+    if (logBox.querySelector(".log-empty")) logBox.innerHTML = "";
+
+    const item = document.createElement("div");
+    item.className = "turn-row" + (msg.prob >= 0.90 || msg.state === "SCAM_CONFIRMED" ? " scam" : msg.prob >= 0.65 ? " warn" : "");
+    item.innerHTML = `
+      <div>${msg.text}</div>
+      ${cleanedReason ? `<div class="turn-reason">السبب: ${cleanedReason}</div>` : ""}
+      <div class="turn-meta">
+        <span>RISK ${pct}% ${msg.regex_hit ? "• REGEX_GUARD" : ""}</span>
+        <span>${Math.round(msg.total_ms)} ms</span>
+      </div>`;
+    logBox.appendChild(item);
+    logBox.scrollTop = logBox.scrollHeight;
+
+    const shieldBox = document.getElementById("shieldBox");
+    const shieldTitle = document.getElementById("shieldTitle");
+    const shieldSub = document.getElementById("shieldSub");
+    const stateCode = document.getElementById("stateCode");
+    const reasonBadge = document.getElementById("reasonBadge");
+    const alarmControls = document.getElementById("alarmControls");
+
+    if (cleanedReason) {
+      reasonBadge.textContent = "سبب الرصد: " + cleanedReason;
+      reasonBadge.classList.remove("hidden");
+    }
+
+    if (msg.state === "SCAM_CONFIRMED") {
+      document.body.classList.add("danger-flash");
+      shieldBox.className = "shield-banner scam";
+      stateCode.textContent = "SCAM_CONFIRMED";
+      stateCode.style.color = "var(--danger-bright)";
+      shieldTitle.textContent = "خطر احتيال مؤكد — أنهِ المكالمة فوراً";
+      shieldSub.textContent = "المتصل يحاول سرقة بياناتك البنكية. لا تشارك رقم البطاقة أو الرقم السري أو كود الـ OTP.";
+      alarmControls.classList.remove("hidden");
+      startAlarmSound();
+    } else if (msg.state === "WARNING") {
+      shieldBox.className = "shield-banner warning";
+      stateCode.textContent = "WARNING";
+      stateCode.style.color = "var(--warn)";
+      shieldTitle.textContent = "تنبيه — اشتباه استدراج بنكي";
+      shieldSub.textContent = "المتصل يلمّح لبيانات حساسة. توخَّ الحذر ولا تملِ أي أرقام بنكية.";
+      playWarningTone();
+    }
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+    document.getElementById("muteBtn").textContent = isMuted ? "إلغاء الكتم" : "كتم المايك";
+    document.getElementById("micLabel").textContent = isMuted ? "MUTED" : "ACTIVE";
+  }
+
+  function cleanupStreams() {
+    if (waitForReceiverTimer) { clearInterval(waitForReceiverTimer); waitForReceiverTimer = null; }
+    stopRingtone();
+    stopAlarmSound();
+    document.body.classList.remove("danger-flash");
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (micMeterRAF) { cancelAnimationFrame(micMeterRAF); micMeterRAF = null; }
+    if (micMeterCtx) { micMeterCtx.close().catch(() => {}); micMeterCtx = null; }
+    if (processorNode) { processorNode.disconnect(); processorNode = null; }
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    if (aiWs) { aiWs.close(); aiWs = null; }
+    if (signalWs) { signalWs.close(); signalWs = null; }
+    if (pc) { pc.close(); pc = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  }
+
+  function cancelAndReset() {
+    cleanupStreams();
+    window.location.reload();
+  }
+
+  function hangUp() {
+    cleanupStreams();
+    if ((currentRole === "receiver" || currentRole === "solo") && (secondsElapsed > 0 || callStats.turns > 0)) {
+      document.getElementById("repDuration").textContent = document.getElementById("callTimer").textContent;
+      document.getElementById("repMaxRisk").textContent = `${Math.round(callStats.maxProb * 100)}%`;
+      document.getElementById("repTurns").textContent = callStats.turns;
+      const stateMap = { SAFE: "آمنة", WARNING: "اشتباه", SCAM_CONFIRMED: "احتيال مؤكد" };
+      document.getElementById("repState").textContent = stateMap[callStats.state] || "آمنة";
+      if (callStats.reasons.size > 0) {
+        const rb = document.getElementById("repReasonBox");
+        rb.innerHTML = "<strong>أسباب الإنذار المرصودة:</strong><br>" + Array.from(callStats.reasons).join("<br>");
+        rb.classList.remove("hidden");
+      }
+      document.getElementById("reportModal").classList.remove("hidden");
+    } else {
+      window.location.reload();
+    }
+  }
+
+  async function analyzeAudioFile() {
+    const fileInput = document.getElementById("audioFileInput");
+    if (!fileInput.files.length) { alert("اختر ملفاً صوتياً أولاً."); return; }
+    const btn = document.getElementById("analyzeBtn");
+    const out = document.getElementById("uploadResult");
+    btn.disabled = true; btn.textContent = "جاري تحليل التسجيل...";
+    out.classList.add("hidden");
+
+    try {
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const resp = await fetch("/api/analyze-audio", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (data.error) throw new Error(data.error);
+
+      const boxClass = data.state === "SCAM_CONFIRMED" ? "scam" : data.state === "WARNING" ? "warning" : "safe";
+      const title = data.state === "SCAM_CONFIRMED" ? "النتيجة: التسجيل يحتوي على محاولة احتيال مؤكدة" :
+                    data.state === "WARNING" ? "النتيجة: اشتباه احتيال في المكالمة" : "النتيجة: المكالمة سليمة وآمنة";
+      const topR = cleanReason(data.top_reason);
+
+      let html = `
+        <div class="shield-banner ${boxClass}">
+          <div class="shield-top">
+            <div class="shield-title">${title}</div>
+            <span class="mono" style="font-size:12px;">${data.state}</span>
+          </div>
+          <div class="shield-sub">أعلى نسبة خطورة: ${Math.round(data.max_prob * 100)}% • زمن التحليل: ${data.process_sec} ثانية</div>
+          ${topR ? `<div class="reason-tag">السبب الرئيسي: ${topR}</div>` : ""}
+        </div>`;
+
+      for (const turn of data.timeline) {
+        const cls = turn.prob >= 0.90 ? "scam" : turn.prob >= 0.65 ? "warn" : "";
+        const r = cleanReason(turn.reason);
+        html += `
+          <div class="turn-row ${cls}">
+            <div><span class="mono" style="color:var(--text-dim); margin-left:8px;">[${turn.time_sec}s]</span> ${turn.text}</div>
+            ${r ? `<div class="turn-reason">السبب: ${r}</div>` : ""}
+            <div class="turn-meta">
+              <span>RISK ${Math.round(turn.prob * 100)}%</span>
+              <span>ONNX ${turn.nlp_ms} ms</span>
+            </div>
+          </div>`;
+      }
+      out.innerHTML = html;
+      out.classList.remove("hidden");
+    } catch (err) {
+      alert("حدث خطأ أثناء التحليل: " + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = "بدء تحليل التسجيل";
+    }
+  }
+</script>
+</body>
+</html>
